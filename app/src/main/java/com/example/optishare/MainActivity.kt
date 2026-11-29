@@ -103,6 +103,8 @@ private fun runCapabilityProbe(context: Context): String {
             lines += ""
             lines += "camera[$id].facing=$facing"
             lines += "camera[$id].hardware_level=$hardware"
+            lines += "camera[$id].focal_lengths_mm=${characteristics.get(CameraCharacteristics.LENS_INFO_AVAILABLE_FOCAL_LENGTHS)?.joinToString()}"
+            lines += "camera[$id].sensor_size_mm=${characteristics.get(CameraCharacteristics.SENSOR_INFO_PHYSICAL_SIZE)}"
             lines += "camera[$id].yuv_420_888_sizes=$sizes"
             lines += "camera[$id].has_4k_yuv_size=$has4k"
             lines += "camera[$id].ae_fps_ranges=$fpsRanges"
@@ -110,6 +112,9 @@ private fun runCapabilityProbe(context: Context): String {
             lines += "camera[$id].ae_lock=${characteristics.get(CameraCharacteristics.CONTROL_AE_LOCK_AVAILABLE)}"
             lines += "camera[$id].awb_lock=${characteristics.get(CameraCharacteristics.CONTROL_AWB_LOCK_AVAILABLE)}"
             lines += "camera[$id].min_focus_distance_diopters=${characteristics.get(CameraCharacteristics.LENS_INFO_MINIMUM_FOCUS_DISTANCE)}"
+            lines += "camera[$id].noise_reduction_modes=${characteristics.get(CameraCharacteristics.NOISE_REDUCTION_AVAILABLE_NOISE_REDUCTION_MODES)?.joinToString()}"
+            lines += "camera[$id].edge_modes=${characteristics.get(CameraCharacteristics.EDGE_AVAILABLE_EDGE_MODES)?.joinToString()}"
+            lines += "camera[$id].optical_stabilization_modes=${characteristics.get(CameraCharacteristics.LENS_INFO_AVAILABLE_OPTICAL_STABILIZATION)?.joinToString()}"
         }
     } catch (error: Exception) {
         lines += "camera_probe_error=${error.javaClass.simpleName}: ${error.message}"

@@ -88,10 +88,11 @@ entries appear, then pull the report:
 adb shell run-as com.example.optishare cat files/capability-probe.txt
 ```
 
-The current probe lists camera facing, hardware level, YUV_420_888 output sizes, advertised
-AE FPS ranges, manual sensor support, AE/AWB lock availability, minimum focus distance, and
-display modes. A 4K size and a 30 fps range listed independently do not prove the camera can
-stream 4K at 30 fps simultaneously; that needs a capture test on the physical phone. Record
+The current probe lists camera facing, focal length and sensor size, hardware level,
+YUV_420_888 output sizes, advertised AE FPS ranges, manual sensor support, AE/AWB lock
+availability, minimum focus distance, noise-reduction/edge/stabilization modes, and display
+modes. A 4K size and a 30 fps range listed independently do not prove the camera can stream
+4K at 30 fps simultaneously; that needs a capture test on the physical phone. Record
 OLED/LCD display type manually because Android does not reliably expose it.
 
 When transfer stages are ready, use two phones and a rigid jig to hold the receiver's rear

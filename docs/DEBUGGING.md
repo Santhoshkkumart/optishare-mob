@@ -10,6 +10,8 @@ adb logcat -s LightSound
 
 - `Capability probe saved ...` means the text report was written in app-private storage.
 - `Capability probe result ...` is the same report flattened into one log line.
+- Each `camera[ID]` line reports the facing, lens metadata, supported YUV sizes, frame-rate
+  ranges, and camera controls; match rear camera IDs to physical lenses on the phone.
 - `Camera capability probe failed ...` means camera metadata could not be read; the report
   includes the exception type and message.
 - `Could not save capability probe ...` means device metadata was collected, but writing the
