@@ -9,6 +9,8 @@
 /.idea/assetWizardSettings.xml
 .DS_Store
 /build
+/protocol/build/
+/codec/build/
 /captures
 .externalNativeBuild
 .cxx
