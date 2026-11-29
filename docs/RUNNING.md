@@ -1,7 +1,7 @@
 # Running LightSound
 
-This guide covers the Stage 0 Android app and capability probe, the Stage 1 protocol JVM
-library, the Stage 2 synthetic visual codec, and the Stage 3 sender.
+This guide covers the capability probe, protocol and synthetic codec JVM modules, sender,
+and the Stage 4 receiver raw recorder and offline decoder.
 
 ## Prerequisites
 
@@ -81,9 +81,28 @@ grid layout and current test coverage.
 
 ## Offline decoder
 
-The `tools/` offline decoder for recorded camera data is a later deliverable and is not present
-yet, so there is no command for decoding real captures. Stage 2 tests create and decode images in
-memory only.
+The Stage 4 receiver can record packed grayscale luma frames (lossless gzip) with sensor
+timestamps and camera metadata. It does not decode live. After recording a sender carousel,
+copy the recording folder to your computer and provide a manually measured rectangular ROI
+around the code in source-frame pixels. Example:
+
+```sh
+adb pull /sdcard/Android/data/com.example.optishare/files/recordings ./recordings
+./gradlew :codec:run --args="--input ./recordings/run_YYYYMMDD_HHMMSS_SSS --roi x,y,width,height --output ./decoded"
+```
+
+On Windows PowerShell:
+
+```powershell
+adb pull /sdcard/Android/data/com.example.optishare/files/recordings .\recordings
+.\gradlew.bat :codec:run --args="--input .\recordings\run_YYYYMMDD_HHMMSS_SSS --roi x,y,width,height --output .\decoded"
+```
+
+The current decoder defaults to the Stage 3 sender's 44x44 grid and 12 px rendered cells.
+Change `--columns`, `--rows`, or `--cell-pixels` only to match the sender configuration. A full
+decode prints `file_hash=OK`. It needs repeated session headers and enough data symbols; measure
+the ROI around the actual displayed code and apply the same ROI to every frame. No real phone
+recording has yet been validated in this workspace.
 
 ## Physical setup and probe check
 
@@ -127,3 +146,22 @@ intervals against the requested rate, then report the observed spread as jitter.
 Input and compressed output are currently limited to 30 MiB. The video path uses AndroidX Media3
 Transformer and Effect artifacts (version 1.11.1, Apache-2.0). See the [official Transformer
 guide](https://developer.android.com/media/media3/transformer) and the [AndroidX Media license](https://github.com/androidx/media/blob/release/LICENSE).
+
+## Stage 4 receiver recording
+
+From the home screen, tap **Stage 4 receiver** and grant camera permission. The rear main
+camera preview opens. Place the sender phone about 10–20 cm away in a fixed orientation under
+steady light. The green outline is only a placement aid; localization and live decoding are
+not implemented. For the Stage 4 pass attempt, set the sender to black-and-white, large cells,
+and 15 fps. Let camera exposure and focus settle before recording.
+
+Tap **Record raw frames**, allow a short sender run, then tap **Stop recording**. The app
+stores full-resolution Y-plane frames as `.gray.gz` files plus `frames.csv` and
+`run.properties` under app-specific external files in `recordings/run_*` (internal app files
+are used if external app storage is unavailable). The screen reports the recording path.
+Record only short clips: raw luma can use substantial storage and the writer can drop queued
+frames if the device cannot keep up. `run.properties` reports dropped writer frames; CSV rows
+identify frames that were recorded.
+
+Pull the folder and run the offline decoder as shown above. Build success alone does not meet
+Stage 4's pass criterion: a real sender recording must decode and print `file_hash=OK`.

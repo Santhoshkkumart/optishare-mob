@@ -54,9 +54,23 @@ Run the `app` configuration on a phone from Android Studio and use `adb logcat -
 The `display_frame` intervals are sender timing evidence; refresh mode or device load can change
 the measured rate from the selected rate.
 
+For Stage 4, open `app/src/main/java/com/example/optishare/ReceiverActivity.kt` and
+`LumaFrameRecorder.kt`. Useful breakpoints are `configureCameraAndBind`, `bindNextSize`,
+`lockCameraAfterSettle`, `analyzeImage`, `LumaFrameRecorder.record`, and `stop`. Logs include
+`receiver_camera_selected`, `receiver_stream_bound`, `receiver_stream_actual_size`,
+`receiver_resolution_fallback`, `receiver_frame`, and `raw_recording_stopped`. The CSV sensor
+timestamp comes from the image; `arrival_elapsed_ns` records when analysis received it. Capture
+metadata is matched by sensor timestamp and may be blank when no corresponding result arrives.
+
+To debug offline decoding, open
+`codec/src/main/kotlin/com/lightsound/codec/OfflineRecordingDecoder.kt` and set breakpoints in
+`readFrameRows`, `readGrayFrame`, `resizeRoi`, `FrameDecoder.decode`, and
+`LtFountainDecoder.addPacket`. A completed decode must print `file_hash=OK`; build success alone
+does not validate decoding from a real recording.
+
 ## Recording and pulling data
 
-Stage 0 does not capture camera frames. Its capability report is saved at:
+The capability report is saved at:
 
 ```text
 /data/data/com.example.optishare/files/capability-probe.txt
@@ -68,10 +82,25 @@ Read it over ADB without changing permissions:
 adb shell run-as com.example.optishare cat files/capability-probe.txt
 ```
 
-Raw camera frame recording, timestamps, CSV export, and `adb pull` instructions for those
-artifacts will be added with the receiver recording stage. Stages 1 through 3 have no camera
-data; Stage 2 synthetic images are not saved as files by the tests. Stage 3 logs display frame
-intervals in Logcat but does not save a raw display recording.
+Stage 4 recordings are saved in app-specific external storage, normally:
+
+```text
+/sdcard/Android/data/com.example.optishare/files/recordings/run_YYYYMMDD_HHMMSS_SSS/
+```
+
+If unavailable, the app uses its private `files/recordings` directory. Each frame is gzip
+compressed packed 8-bit luma; `frames.csv` maps filenames to sensor timestamps, elapsed arrival
+time, dimensions, and available exposure/focus/AE/AWB metadata. `run.properties` records camera
+ID, requested size/FPS range, and writer drop count. Pull a recording with:
+
+```sh
+adb pull /sdcard/Android/data/com.example.optishare/files/recordings ./recordings
+```
+
+Keep captures short because full-resolution luma uses substantial storage. A nonzero
+`dropped_writer_frames` means the writer could not keep up; frame indexes may have gaps. The
+offline decoder currently needs a manually supplied ROI and does not locate or de-skew the
+screen automatically or decode in real time.
 
 ## Lab debug overlay
 
@@ -86,7 +115,15 @@ in the app yet. The Stage 2 decoder exposes sampled bits and finder confidence t
 | No camera entries | Camera service failed or device exposes no camera metadata | Read the `camera_probe_error` line and `adb logcat -s LightSound` |
 | Camera doesn't show 4K YUV | That camera does not advertise the requested YUV size | Check each camera's `yuv_420_888_sizes` in the report |
 | 4K listed but 30 fps absent | Device advertises size/rate separately or has no matching mode | Compare YUV sizes and AE FPS ranges; Stage 0 does not prove a combined 4K/30 stream |
-| Camera FPS differs during capture | Automatic frame-rate selection or lighting changes | Stage 0 reports advertised ranges only; actual timestamped capture is later work |
+| Receiver preview is black | Permission denied, camera in use, or camera startup/bind failed | Check `receiver_provider_failed`, `receiver_stream_bind_failed`, and camera permission |
+| Receiver preview is smaller than 4K | CameraX stream combination or device limit | Check `receiver_resolution_fallback` and actual stream dimensions |
+| Exposure/focus does not settle or lock | Device lacks AE/AWB lock or metering failed | Check `receiver_controls_locked` or `receiver_lock_request_failed`; inspect saved metadata when available |
+| Recording has gaps or stops early | Writer backlog, low storage, or app lifecycle interruption | Check `dropped_writer_frames`, recorder errors, and available storage; shorten capture |
+| CSV references missing frame files | Writer failed after queueing or recording was interrupted | Compare `.gray.gz` files with CSV rows and inspect recording stop logs |
+| Offline decoder cannot find corner finders | ROI includes surroundings, cuts off corners, or wrong profile | Tighten `--roi` to code edges and match columns, rows, and cell-pixels |
+| Offline decode has many frame failures | Blur, perspective, transition frames, small code, or wrong ROI | Fix alignment/light, use 15 fps display, and inspect failed frame indexes |
+| Offline decoder does not finish | Too few symbols, missing header, dropped frames, or short recording | Record longer with session headers repeating and check CSV frame count/gaps |
+| Offline decode fails protocol/hash validation | Corrupt payload or incompatible sender profile | Keep the capture and verify it came from the matching Stage 3 build/profile |
 | FPS drifts on sender | Adaptive refresh or system mode changes | Compare reported display modes; actual presentation intervals are later-stage logging |
 | Photo compression fails | Unsupported/corrupt image or insufficient memory | Check `file_reencode_failed`; retry Original or select a smaller image |
 | Video compression fails | Platform extractor/decoder/encoder does not support the source | Check `video_reencode_failed`; try Original or another preset |
@@ -95,10 +132,11 @@ in the app yet. The Stage 2 decoder exposes sampled bits and finder confidence t
 | Probe file missing | App data cleared or write failed | Run the probe again and check the save error in the UI/log |
 | Synthetic codec test cannot locate a finder | Image distortion exceeds the current synthetic search range | Reproduce with `FrameRoundTripTest`; inspect the transform parameters and finder scores |
 | Synthetic cell errors increase with noise | The cell sampler has less contrast at that noise level | Compare the printed error rate and sampled bits in `CellErrorCurveTest` |
-| Real screen not detected / frame ID errors / mixed frames | Camera capture and real-frame localization are not implemented | Stage 2 exercises synthetic images only |
-| Color misclassification / low goodput | Color rendering and end-to-end transfer are not implemented | These are not measurable in Stage 2 |
-| Thermal throttling | Long high-load camera processing | Not measurable in Stage 0; later record device temperature/performance during runs |
-| Refresh rate not fixed | System adaptive refresh | Stage 0 only lists modes; later verify measured display intervals |
+| Camera FPS differs during capture | Device does not support fixed 30 FPS, lighting, or load | Inspect `receiver_fps_fallback` and `receiver_frame` sensor timestamp intervals |
+| Real screen not decoded / frame ID or mixed-frame errors | Automatic screen localization, mixed-frame rejection, and live decode are not implemented | Use Stage 4's manual ROI offline harness; Stage 5 adds live decode |
+| Color misclassification / low goodput | Current system uses the Stage 3 B/W frame and does not decode live | Stage 4 offline decode uses B/W and manual ROI; color and goodput experiments are later work |
+| Thermal throttling | Long high-load camera recording or sender operation | Record phone model, temperature/performance, and short-run behavior; no cross-device results yet |
+| Refresh rate not fixed | System adaptive refresh | Stage 3 logs measured sender intervals; compare `display_frame` against requested FPS |
 
 ## Performance profiling
 
