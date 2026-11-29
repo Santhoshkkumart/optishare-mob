@@ -1,7 +1,7 @@
 # Running LightSound
 
 This guide covers the Stage 0 Android app and capability probe, the Stage 1 protocol JVM
-library, and the Stage 2 synthetic visual codec.
+library, the Stage 2 synthetic visual codec, and the Stage 3 sender.
 
 ## Prerequisites
 
@@ -106,3 +106,24 @@ When transfer stages are ready, use two phones and a rigid jig to hold the recei
 main camera roughly 10–20 cm from the sender screen without touching it. Fix the orientation,
 align the screen center, use steady lighting, set sender brightness high, and record both phone
 models, distance, orientation, and lighting for each run.
+
+## Stage 3 sender
+
+From the probe screen, choose **Stage 3 sender**. Select a photo or video, choose **Original**,
+**Visually lossless**, **Balanced**, or **Fast**, and set a display rate from 5 to 15 fps. The
+first start displays a photosensitivity warning. Photo presets use Android's WebP encoder. Video
+presets use AndroidX Media3 Transformer with Android media codecs to write H.264/AAC MP4; the
+exported file is used only when it is smaller than the source. The original file remains intact.
+The carousel repeats the session header every ten frames and sends new fountain symbols between
+headers. Stop it manually because the one-way sender receives no completion signal.
+
+Use a physical phone and Android Studio's **Run** button for visual and timing verification; do
+not use an emulator result as a display-timing measurement. While the carousel runs, the screen
+stays awake at full brightness in immersive portrait mode. The UI shows the symbol batch loop and
+elapsed time, vibrates while the carousel runs, and beeps when it is stopped. In Logcat, filter
+`LightSound` and inspect `display_frame` records. Check measured
+intervals against the requested rate, then report the observed spread as jitter.
+
+Input and compressed output are currently limited to 30 MiB. The video path uses AndroidX Media3
+Transformer and Effect artifacts (version 1.11.1, Apache-2.0). See the [official Transformer
+guide](https://developer.android.com/media/media3/transformer) and the [AndroidX Media license](https://github.com/androidx/media/blob/release/LICENSE).
