@@ -14,5 +14,6 @@ java {
 }
 
 dependencies {
+    implementation(project(":protocol"))
     testImplementation(libs.junit)
 }
