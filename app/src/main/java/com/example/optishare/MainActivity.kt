@@ -8,6 +8,7 @@ import android.os.Bundle
 import android.util.Log
 import android.view.Display
 import android.view.WindowManager
+import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
@@ -55,6 +56,11 @@ class MainActivity : ComponentActivity() {
                         Text("Stage 0 · Device capability probe", style = MaterialTheme.typography.titleMedium)
                         Text("This reads camera and display capabilities. It does not open the camera.")
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(onClick = {
+                                startActivity(Intent(this@MainActivity, SenderActivity::class.java))
+                            }) {
+                                Text("Stage 3 sender")
+                            }
                             Button(onClick = { report = runCapabilityProbe(this@MainActivity) }) {
                                 Text("Run probe again")
                             }

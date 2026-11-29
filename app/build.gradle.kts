@@ -37,6 +37,10 @@ android {
 }
 
 dependencies {
+    implementation(project(":protocol"))
+    implementation(project(":codec"))
+    implementation(libs.androidx.media3.transformer)
+    implementation(libs.androidx.media3.effect)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.graphics)
