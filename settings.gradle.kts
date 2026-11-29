@@ -23,4 +23,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "optishare"
-include(":app")
+include(":app", ":protocol", ":codec")
