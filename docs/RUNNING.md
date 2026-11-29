@@ -1,7 +1,7 @@
 # Running LightSound
 
-This guide covers the Stage 0 Android app and capability probe plus the Stage 1 protocol JVM
-library. Later stages will add the visual codec and offline decoder.
+This guide covers the Stage 0 Android app and capability probe, the Stage 1 protocol JVM
+library, and the Stage 2 synthetic visual codec.
 
 ## Prerequisites
 
@@ -64,8 +64,9 @@ main IP/port shown on the Wireless debugging screen for `adb connect`. Ports can
 ## JVM tests
 
 `:protocol` has Stage 1 session-header and symbol packets, CRC32, an LT fountain encoder/decoder,
-and a simulated lossy channel. Its JVM tests include a deterministic 1 MB round-trip.
-`:codec` remains a pure Kotlin/JVM scaffold; its tests belong to Stage 2. Run:
+and a simulated lossy channel. Its JVM tests include a deterministic 1 MB round-trip. `:codec`
+renders and decodes synthetic black-and-white cell grids in pure Kotlin/JVM, with tests for clean
+round trips, image distortion, and measured cell errors under increasing synthetic noise. Run:
 
 ```sh
 ./gradlew :protocol:test :codec:test
@@ -73,14 +74,16 @@ and a simulated lossy channel. Its JVM tests include a deterministic 1 MB round-
 
 On Windows, use `.\gradlew.bat :protocol:test :codec:test`.
 
-The 1 MB test prints its measured fountain overhead in the Gradle test output. This is a JVM
-simulation result, not a phone measurement.
+The 1 MB test prints its measured fountain overhead. The codec test prints cell error rates for
+its synthetic noise levels. These are JVM simulation results, not phone measurements. The
+default synthetic frame uses 40 by 40 cells with 12 pixels per cell; see `docs/CODEC.md` for the
+grid layout and current test coverage.
 
 ## Offline decoder
 
-The `tools/` offline decoder is a later deliverable and is not present yet, so there is no
-working command or expected decode output. Stage 2/4 documentation must add the exact command
-when the tool and recording format are defined.
+The `tools/` offline decoder for recorded camera data is a later deliverable and is not present
+yet, so there is no command for decoding real captures. Stage 2 tests create and decode images in
+memory only.
 
 ## Physical setup and probe check
 
