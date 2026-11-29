@@ -3,6 +3,8 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
 
     <application
         android:allowBackup="true"
@@ -25,6 +27,7 @@
             android:name=".SenderActivity"
             android:exported="false"
             android:screenOrientation="portrait" />
+        <activity android:name=".ReceiverActivity" android:exported="false" />
     </application>
 
 </manifest>

@@ -61,6 +61,11 @@ class MainActivity : ComponentActivity() {
                             }) {
                                 Text("Stage 3 sender")
                             }
+                            Button(onClick = {
+                                startActivity(Intent(this@MainActivity, ReceiverActivity::class.java))
+                            }) {
+                                Text("Stage 4 receiver")
+                            }
                             Button(onClick = { report = runCapabilityProbe(this@MainActivity) }) {
                                 Text("Run probe again")
                             }
