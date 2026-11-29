@@ -16,13 +16,20 @@ adb logcat -s LightSound
   includes the exception type and message.
 - `Could not save capability probe ...` means device metadata was collected, but writing the
   file failed.
+- Stage 1 protocol tests run on the JVM and report through Gradle test output, not Android
+  Logcat. The round-trip test prints valid-symbol overhead and channel impairment counts.
 
 ## Android Studio debugger
 
-Open `app/src/main/java/com/example/optishare/MainActivity.kt`, set a breakpoint in
-`runCapabilityProbe` or the camera loop, select the `app` configuration, and choose **Debug**.
-The probe runs at app startup; inspect `lines` before it is saved. The offline decoder does not
-exist yet, so there is no decoder breakpoint or recorded-frame IDE workflow at Stage 0.
+For the Stage 0 probe, open `app/src/main/java/com/example/optishare/MainActivity.kt`, set a
+breakpoint in `runCapabilityProbe`, select the `app` configuration, and choose **Debug**. The
+probe runs at app startup; inspect `lines` before it is saved.
+
+For Stage 1, open `protocol/src/test/kotlin/com/lightsound/protocol/FountainRoundTripTest.kt`
+or `SessionHeaderTest.kt` and use Android Studio's gutter Debug action. Useful breakpoints are
+`SessionHeader.decode`, `EncodedSymbolPacket.decode`, `Crc32.calculate`, and
+`LtFountainDecoder.addPacket` / `peel`. No screen-image decoder or recorded-frame workflow
+exists yet; those belong to later stages.
 
 ## Recording and pulling data
 
@@ -39,7 +46,7 @@ adb shell run-as com.example.optishare cat files/capability-probe.txt
 ```
 
 Raw camera frame recording, timestamps, CSV export, and `adb pull` instructions for those
-artifacts will be added with the receiver recording stage. No raw camera data exists yet.
+artifacts will be added with the receiver recording stage. Stage 1 has no camera data.
 
 ## Lab debug overlay
 
@@ -66,6 +73,7 @@ in Stage 0.
 ## Performance profiling
 
 Use Android Studio **View > Tool Windows > Profiler**, select the connected app process, and
-inspect CPU and memory while running the probe. Stage 0 does not process frames, so it has no
-per-frame decode budget to measure. The later receiver target is about 33 ms per frame at
+inspect CPU and memory while running the probe. Stage 0 and Stage 1 do not process camera
+frames, so there is no per-frame decode budget to measure. The later receiver target is about
+33 ms per frame at
 30 fps; profile after the ROI decoder exists and count dropped frames as well as average time.

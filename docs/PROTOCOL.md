@@ -1,7 +1,7 @@
-# LightSound protocol proposal (Stage 1 draft)
+# LightSound protocol (Stage 1)
 
-**Status: awaiting owner approval.** This draft defines the Stage 1 file metadata and symbol
-packets. It does not define screen cells or image frames; those belong to later stages.
+**Status: approved.** This defines the Stage 1 file metadata and symbol packets. It does not
+define screen cells or image frames; those belong to later stages.
 
 ## Fountain-code choice
 
@@ -12,10 +12,10 @@ packets. It does not define screen cells or image frames; those belong to later 
 
 The library facts above were checked against its [Maven Central metadata](https://central.sonatype.com/artifact/com.gorunjinian/bcur-kotlin), [project README and MIT license](https://github.com/gorunjinian/bcur-kotlin), and the repository artifact response. No dependency has been added.
 
-**Proposal:** implement a binary LT fountain code in pure Kotlin, using a deterministic
-generator from the session parameters and encoding-symbol ID (ESI). Keep the code behind a
-small interface so the implementation can be replaced later. The test report will measure
-overhead instead of assuming a target.
+**Approved choice:** implement a binary LT fountain code in pure Kotlin, using the robust
+soliton distribution (`c=0.03`, `delta=0.05`) and a deterministic SplitMix64 generator seeded
+from the session parameters and encoding-symbol ID (ESI). No additional runtime dependency is
+used. The distribution constants and generator are versioned by `code_parameter_version`.
 
 ## Wire conventions
 
@@ -31,7 +31,7 @@ overhead instead of assuming a target.
 ## Session-header packet (type 0)
 
 The `header_length` counts the complete packet including the CRC and both variable-length
-strings. The proposed fixed part is 78 bytes; current limits make the packet smaller than
+strings. The fixed part is 78 bytes; current limits make the packet smaller than
 1,300 bytes.
 
 | Field | Size | Meaning |
@@ -44,7 +44,7 @@ strings. The proposed fixed part is 78 bytes; current limits make the packet sma
 | File size | u64 | Original file bytes |
 | Symbol size | u16 | Fixed payload bytes per source/encoded symbol |
 | Source count `K` | u32 | `ceil(file_size / symbol_size)`; zero for an empty file |
-| Fountain code ID | u8 | `1` proposed for LightSound LT; `2` reserved for BC-UR |
+| Fountain code ID | u8 | `1` means LightSound LT |
 | Code parameter version | u8 | Version of the deterministic degree/selection rules |
 | Fountain seed | u32 | Session-level seed used with each ESI |
 | Compression preset ID | u8 | `0` means no compression in Stage 1 |
@@ -59,8 +59,7 @@ strings. The proposed fixed part is 78 bytes; current limits make the packet sma
 | MIME type | variable | ASCII bytes |
 | CRC-32 | 4 | CRC of every preceding header byte |
 
-The `fountain_code_id` value is a proposal. It must identify one exact algorithm and parameter
-set before implementation; receivers must reject unknown IDs and parameter versions.
+Receivers reject unknown fountain-code IDs and parameter versions.
 
 ## Encoded-symbol packet (type 1)
 
@@ -75,13 +74,20 @@ set before implementation; receivers must reject unknown IDs and parameter versi
 | CRC-32 | 4 | CRC of every preceding symbol-packet byte |
 
 A bad CRC, wrong session, malformed length, or unsupported version is rejected as an erasure.
-Duplicate ESIs are ignored. Stage 1's simulated channel will model drops, duplicates, reorder,
-and corruption before packets reach the decoder.
+Duplicate ESIs are ignored. The Stage 1 simulated channel models drops, duplicates, reordering,
+and payload corruption before packets reach the decoder.
 
-## Approval requested
+## Stage 1 JVM verification
 
-Please approve or edit both choices before the dependent code is written:
+Command:
 
-1. **Fountain code:** implement our own LT code (proposal), or use the existing MIT BC-UR
-   Kotlin library (195,647-byte JVM artifact).
-2. **Packet layout:** approve this draft, or provide changes to the header/symbol fields.
+```sh
+./gradlew :protocol:test :codec:test
+```
+
+The deterministic 1,000,000-byte test recovered the original using 977 source symbols. It
+accepted 1,082 unique, CRC-valid encoded symbols before completion, for measured fountain
+overhead of `1082 / 977 = 1.1075`. The simulated channel transmitted 1,408 packets with 10%
+loss, 8% duplication, and 8% corruption; 134 were dropped, 105 duplicates were generated,
+97 were corrupted, and 100 bad-CRC packets were counted as erasures in that run. This is one
+deterministic JVM test result, not a phone measurement or a general reliability guarantee.

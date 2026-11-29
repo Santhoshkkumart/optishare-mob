@@ -1,7 +1,7 @@
 # Running LightSound
 
-This guide covers the Stage 0 Android app and capability probe. Later stages will add file
-transfer and an offline decoder; those commands are marked as not available yet.
+This guide covers the Stage 0 Android app and capability probe plus the Stage 1 protocol JVM
+library. Later stages will add the visual codec and offline decoder.
 
 ## Prerequisites
 
@@ -63,8 +63,9 @@ main IP/port shown on the Wireless debugging screen for `adb connect`. Ports can
 
 ## JVM tests
 
-The pure Kotlin/JVM modules are scaffolded, but their Stage 1/2 code and tests have not been
-implemented yet. Once those tests exist, run:
+`:protocol` has Stage 1 session-header and symbol packets, CRC32, an LT fountain encoder/decoder,
+and a simulated lossy channel. Its JVM tests include a deterministic 1 MB round-trip.
+`:codec` remains a pure Kotlin/JVM scaffold; its tests belong to Stage 2. Run:
 
 ```sh
 ./gradlew :protocol:test :codec:test
@@ -72,11 +73,14 @@ implemented yet. Once those tests exist, run:
 
 On Windows, use `.\gradlew.bat :protocol:test :codec:test`.
 
+The 1 MB test prints its measured fountain overhead in the Gradle test output. This is a JVM
+simulation result, not a phone measurement.
+
 ## Offline decoder
 
 The `tools/` offline decoder is a later deliverable and is not present yet, so there is no
-working command or expected decode output at Stage 0. Stage 2/4 documentation must add the
-exact command when the tool and recording format are defined.
+working command or expected decode output. Stage 2/4 documentation must add the exact command
+when the tool and recording format are defined.
 
 ## Physical setup and probe check
 
