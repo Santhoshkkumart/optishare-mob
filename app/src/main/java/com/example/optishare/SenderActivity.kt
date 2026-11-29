@@ -38,6 +38,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -71,6 +72,7 @@ class SenderActivity : ComponentActivity() {
     private var playback: SenderCarousel? = null
     private var isPlaying = false
     private var requestedFps = 15
+    private var senderBrightnessPercent by mutableIntStateOf(70)
     private var currentFrameId = 0L
     private var lastPresentedNanos = 0L
     private var elapsedSeconds by mutableStateOf(0L)
@@ -104,6 +106,8 @@ class SenderActivity : ComponentActivity() {
                     elapsedSeconds = elapsedSeconds,
                     presetId = presetId,
                     onPresetChange = { presetId = it },
+                    brightnessPercent = senderBrightnessPercent,
+                    onBrightnessChange = { senderBrightnessPercent = it },
                     onFileChosen = ::loadSelectedFile,
                     onStartRequest = { fps, preset -> showPhotosensitivityWarning(fps, preset) },
                     onStop = ::stopCarousel,
@@ -272,7 +276,8 @@ class SenderActivity : ComponentActivity() {
             "Transmitting compressed file; the receiver cannot signal completion. Tap Stop to end."
         }
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        window.attributes = window.attributes.apply { screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_FULL }
+        val brightness = (senderBrightnessPercent / 100f).coerceIn(0.3f, 1f)
+        window.attributes = window.attributes.apply { screenBrightness = brightness }
         setSenderImmersive(true)
         val executor = Executors.newSingleThreadExecutor { runnable -> Thread(runnable, "LightSoundFrameRenderer") }
         renderExecutor = executor
@@ -316,7 +321,7 @@ class SenderActivity : ComponentActivity() {
                         "Transmitting compressed file; the receiver cannot signal completion. Tap Stop to end."
                     }
                     startShareVibration()
-                    Log.i(SENDER_LOG_TAG, "carousel_started session=$sessionId fps=$fps symbol_size=$SYMBOL_SIZE preset_selected=$requestedPresetId preset_applied=${prepared.appliedPresetId} file_bytes=${bytes.size}")
+                    Log.i(SENDER_LOG_TAG, "carousel_started session=$sessionId fps=$fps brightness_percent=$senderBrightnessPercent symbol_size=$SYMBOL_SIZE preset_selected=$requestedPresetId preset_applied=${prepared.appliedPresetId} file_bytes=${bytes.size}")
                     updateElapsed(generation)
                     renderNext(generation)
                 }
@@ -472,6 +477,8 @@ class SenderActivity : ComponentActivity() {
         name: String?, mime: String?, size: Long?, status: String, playing: Boolean, preparing: Boolean,
         frameBitmap: Bitmap?, loopCount: Long, elapsedSeconds: Long, presetId: Int,
         onPresetChange: (Int) -> Unit,
+        brightnessPercent: Int,
+        onBrightnessChange: (Int) -> Unit,
         onFileChosen: (android.net.Uri) -> Unit,
         onStartRequest: (Int, Int) -> Unit,
         onStop: () -> Unit,
@@ -528,6 +535,13 @@ class SenderActivity : ComponentActivity() {
                     }
                     Text("Display rate: ${fps.toInt()} fps (Stage 3 conservative range: 5–15 fps)")
                     Slider(value = fps, onValueChange = { fps = it }, valueRange = 5f..15f, steps = 9)
+                    Text("Screen brightness: $brightnessPercent% (lower it if the receiver preview looks washed out)")
+                    Slider(
+                        value = brightnessPercent.toFloat(),
+                        onValueChange = { onBrightnessChange((it / 5f).toInt() * 5) },
+                        valueRange = 30f..100f,
+                        steps = 13,
+                    )
                     Text(status, style = MaterialTheme.typography.bodySmall)
                     Button(onClick = { onStartRequest(fps.toInt(), presetId) }, enabled = name != null && !playing && !preparing) {
                         Text(if (preparing) "Preparing…" else "Compress and start")

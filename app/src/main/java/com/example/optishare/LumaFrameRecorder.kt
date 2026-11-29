@@ -124,7 +124,7 @@ internal class LumaFrameRecorder(
         }
     }
 
-    fun stop(onStopped: (String, Int) -> Unit) {
+    fun stop(onStopped: (String, Int, Int) -> Unit) {
         if (!isRecording.compareAndSet(true, false)) return
         ioExecutor.shutdown()
         Thread({
@@ -136,7 +136,7 @@ internal class LumaFrameRecorder(
             runCatching { csvWriter.flush(); csvWriter.close() }
             File(runDirectory, "run.properties").appendText("captured_frames=${nextIndex.get()}\nsaved_frames=${savedFrames.get()}\ndropped_writer_frames=${dropped.get()}\n")
             Log.i("LightSound", "raw_recording_stopped captured_frames=${nextIndex.get()} saved_frames=${savedFrames.get()} dropped_writer_frames=${dropped.get()} directory=${runDirectory.absolutePath}")
-            mainHandler.post { onStopped(runDirectory.absolutePath, dropped.get()) }
+            mainHandler.post { onStopped(runDirectory.absolutePath, savedFrames.get(), dropped.get()) }
         }, "LightSoundRecordingFinalizer").start()
     }
 }

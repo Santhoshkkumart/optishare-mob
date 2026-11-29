@@ -355,9 +355,10 @@ class ReceiverActivity : ComponentActivity() {
         recorder = null
         recording = false
         receiverStatus = "Flushing recorded frames and timestamps…"
-        current.stop { directory, dropped ->
+        current.stop { directory, saved, dropped ->
             recordingPath = directory
-            receiverStatus = "Recording saved. Writer dropped $dropped queued frames."
+            recordFrames = saved.toLong()
+            receiverStatus = "Saved $saved raw camera frames. Writer dropped $dropped frames."
         }
     }
 
@@ -442,6 +443,7 @@ class ReceiverActivity : ComponentActivity() {
                     Text("Receive", style = MaterialTheme.typography.headlineSmall, color = androidx.compose.ui.graphics.Color.White)
                     Text(status, color = androidx.compose.ui.graphics.Color.White)
                     Text(stream, style = MaterialTheme.typography.bodySmall, color = androidx.compose.ui.graphics.Color.White)
+                    Text("Stage 4 records raw camera frames only; it does not detect symbols or receive the file live.", style = MaterialTheme.typography.bodySmall, color = androidx.compose.ui.graphics.Color.White)
                 }
                 Row(
                     modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(androidx.compose.ui.graphics.Color(0xCC000000)).padding(14.dp),
@@ -453,7 +455,7 @@ class ReceiverActivity : ComponentActivity() {
                     }
                     Button(onClick = onBack) { Text("Back") }
                     Column {
-                        Text("Frames saved: $recordFrames", color = androidx.compose.ui.graphics.Color.White)
+                        Text(if (recording) "Frames captured: $recordFrames" else "Frames saved: $recordFrames", color = androidx.compose.ui.graphics.Color.White)
                         if (recordingPath != null) Text(recordingPath, color = androidx.compose.ui.graphics.Color.White, style = MaterialTheme.typography.labelSmall)
                     }
                 }
