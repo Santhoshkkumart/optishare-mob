@@ -13,6 +13,3 @@ local.properties
 /captures/
 .externalNativeBuild/
 .cxx/
-# Keep repository-specific agent/spec notes local unless explicitly prepared for publication.
-/AGENTS.md
-/LIGHTSOUND_SPEC.md
